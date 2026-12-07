@@ -1,6 +1,6 @@
 [Japanese](README-ja.md)
 
-[![KAMISHIBAI for Xamarin.Forms](https://raw.githubusercontent.com/nuitsjp/KAMISHIBAI/master/Images/logo_wide.png)](https://github.com/nuitsjp/KAMISHIBAI/blob/master/Xamarin/README.md)
+[![KAMISHIBAI for Xamarin.Forms](Images/logo_wide.png)](README.md)
 
 # KAMISHIBAI for Xamarin.Forms
 
@@ -52,7 +52,7 @@ Notice the PushModalAsync Behavior.
 <mvvm:PushModalAsync Request="{Binding RequestSecondPage}" x:TypeArguments="views:SecondPage"/>
 ```
 Based on RequestSecondPage Navigation request, it is defined to make a Modal Navigation to SecondPage.  
-PushModalAsync navigation Page with [Kamisibai.Xamarin.Forms.Navigator](https://github.com/nuitsjp/KAMISHIBAI/blob/master/Source/Kamishibai.Xamarin.Forms/Navigator.cs).  
+PushModalAsync navigation Page with [Kamisibai.Xamarin.Forms.Navigator](Source/Kamishibai.Xamarin.Forms/Navigator.cs).  
 Navigator wraps Xamarin.Forms.INavigation and adds navigation parameter and navigation event to INavigation.  
 
 ## Consistent event notification on Page navigation  

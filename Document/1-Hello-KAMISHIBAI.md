@@ -48,7 +48,7 @@ Let's select "Cross-Platform" > "Cross Platform App (Xamarin)" from the project 
 
 If you do, it will be successful if the following Page is displayed.  
 
-<img src="https://raw.githubusercontent.com/nuitsjp/KAMISHIBAI/master/Document/1-Hello-KAMISHIBAI/002.png" width="300"/>
+<img src="1-Hello-KAMISHIBAI/002.png" width="300"/>
 
 ## Install KAMISHIBAI for Xamarin.Forms from NuGet  
 
@@ -101,7 +101,7 @@ public App()
 
 Now, let's run the app. You should see it as follows.    
 
-<img src="https://raw.githubusercontent.com/nuitsjp/KAMISHIBAI/master/Document/1-Hello-KAMISHIBAI/005.jpg" width="300"/>
+<img src="1-Hello-KAMISHIBAI/005.jpg" width="300"/>
 
 KAMISHIBAI could be incorporated.    
 
@@ -188,7 +188,7 @@ Sets the FruitsListPageViewModel to the BindingContext. And displays the content
 
 When you do this, it appears as follows:  
 
-<img src="https://raw.githubusercontent.com/nuitsjp/KAMISHIBAI/master/Document/1-Hello-KAMISHIBAI/006.jpg" width="300"/>
+<img src="1-Hello-KAMISHIBAI/006.jpg" width="300"/>
 
 Once Fruitslistpage is finished, let's create the next Page.  
 
