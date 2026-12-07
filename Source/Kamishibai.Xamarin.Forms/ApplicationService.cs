@@ -44,7 +44,8 @@ namespace Kamishibai.Xamarin.Forms
 
         private static void OnModalPopped(object sender, ModalPoppedEventArgs e)
         {
-            var currentPage = Current.MainPage.Navigation.ModalStack.Last();
+            var mainPage = Current.MainPage;
+            var currentPage = mainPage.Navigation.ModalStack.LastOrDefault() ?? mainPage;
             currentPage.OnLoaded();
             e.Modal.OnClosed();
         }

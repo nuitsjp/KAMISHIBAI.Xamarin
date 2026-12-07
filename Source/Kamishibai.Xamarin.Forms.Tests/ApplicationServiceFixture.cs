@@ -114,6 +114,31 @@ namespace Kamishibai.Xamarin.Forms.Tests
         }
 
         [Fact]
+        public void PopLastModal_LoadsRootPageAndClosesModal()
+        {
+            var eventRecorder = new EventRecorder();
+            var rootPage = new ContentPageMock(eventRecorder);
+            var mainPage = new NavigationPage(rootPage);
+            var modal = new ContentPageMock(eventRecorder);
+            ApplicationMock.SetupGet(m => m.MainPage).Returns(mainPage);
+            Assert.Empty(mainPage.Navigation.ModalStack);
+
+            ApplicationMock.Raise(m => m.ModalPopped += null, new ModalPoppedEventArgs(modal));
+
+            Assert.Collection(eventRecorder,
+                entry =>
+                {
+                    Assert.Same(rootPage, entry.Sender);
+                    Assert.Equal(nameof(IPageLoadedAware.OnLoaded), entry.CallerMemberName);
+                },
+                entry =>
+                {
+                    Assert.Same(modal, entry.Sender);
+                    Assert.Equal(nameof(IPageClosedAware.OnClosed), entry.CallerMemberName);
+                });
+        }
+
+        [Fact]
         public void ApplicationAdapter_MainPage()
         {
             var mock = new ApplicationMock();
