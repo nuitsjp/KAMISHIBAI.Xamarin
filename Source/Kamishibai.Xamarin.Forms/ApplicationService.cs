@@ -42,8 +42,20 @@ namespace Kamishibai.Xamarin.Forms
         {
             BehaviorInjector.Inject(page);
             initialize(page);
-            Current.MainPage = page;
-            page.OnLoaded();
+            var application = Current;
+            var previousPage = application.MainPage;
+            application.MainPage = page;
+            try
+            {
+                page.OnLoaded();
+            }
+            finally
+            {
+                if (previousPage is not null && !ReferenceEquals(previousPage, page))
+                {
+                    previousPage.OnClosed();
+                }
+            }
         }
 
         private static void OnModalPopped(object sender, ModalPoppedEventArgs e)

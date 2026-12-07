@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Kamishibai.Xamarin.Forms.Tests.Mvvm
 {
+	[Collection(nameof(ApplicationService))]
 	public class SetMainPageFixture
 	{
 		[Fact]
