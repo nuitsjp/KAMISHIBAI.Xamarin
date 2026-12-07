@@ -160,6 +160,45 @@ namespace Kamishibai.Xamarin.Forms.Tests
 			Assert.Null(eventRecorder[2].Parameter);
 		}
 
+        [Fact]
+        public async Task PopToRootAsync_WhenNavigatorTargetsTheNavigationPage()
+        {
+            var eventRecorder = new EventRecorder();
+            var root = new ContentPageMock(eventRecorder);
+            var target = new ContentPageMock(eventRecorder);
+            var navigationPage = new NavigationPage(root);
+            await navigationPage.PushAsync(target);
+
+            await new Navigator(navigationPage).PopToRootAsync(false);
+
+            Assert.Same(root, navigationPage.CurrentPage);
+            Assert.Same(root, Assert.Single(navigationPage.Navigation.NavigationStack));
+            Assert.Collection(eventRecorder,
+                entry =>
+                {
+                    Assert.Same(root, entry.Sender);
+                    Assert.Equal(nameof(IPageLoadedAware.OnLoaded), entry.CallerMemberName);
+                },
+                entry =>
+                {
+                    Assert.Same(target, entry.Sender);
+                    Assert.Equal(nameof(IPageClosedAware.OnClosed), entry.CallerMemberName);
+                });
+        }
+
+        [Fact]
+        public async Task PopToRootAsync_WhenAlreadyAtTheRoot_DoesNotNotifyLoadedAgain()
+        {
+            var eventRecorder = new EventRecorder();
+            var root = new ContentPageMock(eventRecorder);
+            var navigationPage = new NavigationPage(root);
+
+            await new Navigator(root).PopToRootAsync(false);
+
+            Assert.Same(root, navigationPage.CurrentPage);
+            Assert.Empty(eventRecorder);
+        }
+
 	    [Fact]
 	    public async Task PopToRootAsync_WhenAnimatedIsFalse()
 	    {

@@ -49,20 +49,30 @@ namespace Kamishibai.Xamarin.Forms
 
         public async Task PopToRootAsync(bool animated = true)
         {
-            var navigationPage = _currentPage.Parent as NavigationPage;
-            if (navigationPage != null)
+            var navigationPage = _currentPage as NavigationPage ?? _currentPage.Parent as NavigationPage;
+            if (navigationPage is null)
             {
-                var pages = _currentPage.Navigation.NavigationStack.ToList();
+                return;
+            }
 
-                await Navigation.PopToRootAsync(animated);
+            var pages = navigationPage.Navigation.NavigationStack.ToArray();
+            if (pages.Length < 2)
+            {
+                return;
+            }
 
-                navigationPage.CurrentPage.OnLoaded();
-                pages.RemoveAt(0);
-                pages.Reverse();
-                foreach (var page in pages)
-                {
-                    page.OnClosed();
-                }
+            await Navigation.PopToRootAsync(animated);
+
+            var root = pages[0];
+            if (!ReferenceEquals(navigationPage.CurrentPage, root))
+            {
+                return;
+            }
+
+            root.OnLoaded();
+            for (var index = pages.Length - 1; index > 0; index--)
+            {
+                pages[index].OnClosed();
             }
         }
 
