@@ -1,4 +1,5 @@
 ﻿using System.Linq;
+using System.Threading.Tasks;
 using Kamishibai.Xamarin.Forms.Tests.Mocks;
 using Xamarin.Forms;
 using Xunit;
@@ -63,6 +64,36 @@ namespace Kamishibai.Xamarin.Forms.Tests
 
             Assert.Equal(2, navigationPage.Behaviors.Count);
             Assert.Equal(behavior, navigationPage.Behaviors[1]);
+        }
+
+        [Fact]
+        public async Task InjectsNavigationBehaviorWhenATabIsAdded()
+        {
+            var recorder = new EventRecorder();
+            var tabs = new TabbedPage { Children = { new ContentPage() } };
+            new BehaviorInjector().Inject(tabs);
+
+            var root = new ContentPageMock(recorder);
+            var second = new ContentPageMock(recorder);
+            var navigationPage = new NavigationPage(root);
+            await navigationPage.PushAsync(second);
+            tabs.Children.Add(navigationPage);
+            tabs.CurrentPage = navigationPage;
+            recorder.Clear();
+
+            await navigationPage.PopAsync();
+
+            Assert.Collection(recorder,
+                loaded =>
+                {
+                    Assert.Same(root, loaded.Sender);
+                    Assert.Equal(nameof(IPageLoadedAware.OnLoaded), loaded.CallerMemberName);
+                },
+                closed =>
+                {
+                    Assert.Same(second, closed.Sender);
+                    Assert.Equal(nameof(IPageClosedAware.OnClosed), closed.CallerMemberName);
+                });
         }
 
         private class BehaviorMock : Behavior<Page>

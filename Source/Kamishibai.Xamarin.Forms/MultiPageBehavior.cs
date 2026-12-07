@@ -6,6 +6,8 @@ namespace Kamishibai.Xamarin.Forms
 {
     public class MultiPageBehavior<TPage> : BehaviorBase<MultiPage<TPage>> where TPage : Page
     {
+        private readonly BehaviorInjector _behaviorInjector = new BehaviorInjector();
+
         protected TPage PreviousPage { get; set; }
         protected override void OnAttachedTo(MultiPage<TPage> bindableObject)
         {
@@ -35,7 +37,9 @@ namespace Kamishibai.Xamarin.Forms
 	        {
 		        foreach (var newItem in eventArgs.NewItems)
 		        {
-			        ((Page)newItem).OnInitialize((object)null);
+			        var page = (Page)newItem;
+			        page.OnInitialize((object)null);
+			        _behaviorInjector.Inject(page);
 		        }
 	        }
             if (eventArgs.OldItems != null)
