@@ -1,4 +1,7 @@
-﻿using Kamishibai.Xamarin.Forms.Tests.Mocks;
+﻿using System.Collections.ObjectModel;
+using System.Linq;
+using FakeItEasy;
+using Kamishibai.Xamarin.Forms.Tests.Mocks;
 using Xamarin.Forms;
 using Xunit;
 
@@ -135,6 +138,133 @@ namespace Kamishibai.Xamarin.Forms.Tests
             Assert.Equal(contentPageMock1, eventRecoder[2].Sender);
             Assert.Equal("OnUnloaded", eventRecoder[2].CallerMemberName);
             Assert.Null(eventRecoder[2].Parameter);
+        }
+
+        [Fact]
+        public void MovingAnItemsSourceTabDoesNotInitializeOrCloseIt()
+        {
+            var recorder = new EventRecorder();
+            var items = new ObservableCollection<string> { "first", "second" };
+            var tabs = new TabbedPage
+            {
+                ItemTemplate = new DataTemplate(() => new ContentPageMock(recorder)),
+                ItemsSource = items
+            };
+            var first = tabs.Children[0];
+            tabs.Behaviors.Add(new MultiPageBehavior<Page>());
+
+            items.Move(0, 1);
+
+            Assert.Same(first, tabs.Children[1]);
+            Assert.DoesNotContain(recorder, e => e.CallerMemberName == nameof(IPageInitializeAware.OnInitialize)
+                || e.CallerMemberName == nameof(IPageClosedAware.OnClosed));
+        }
+
+        [Fact]
+        public void ClearingItemsSourceClosesEveryRemovedTab()
+        {
+            var recorder = new EventRecorder();
+            var items = new ObservableCollection<string> { "first", "second" };
+            var tabs = new TabbedPage
+            {
+                ItemTemplate = new DataTemplate(() => new ContentPageMock(recorder)),
+                ItemsSource = items
+            };
+            var previous = tabs.Children.ToArray();
+            tabs.Behaviors.Add(new MultiPageBehavior<Page>());
+
+            items.Clear();
+
+            Assert.Empty(tabs.Children);
+            Assert.Equal(previous, recorder.Where(e => e.CallerMemberName == nameof(IPageClosedAware.OnClosed))
+                .Select(e => e.Sender));
+        }
+
+        [Fact]
+        public void ReplacingItemsSourceInitializesNewTabBeforeItLoads()
+        {
+            var recorder = new EventRecorder();
+            var tabs = new TabbedPage
+            {
+                ItemTemplate = new DataTemplate(() => new ContentPageMock(recorder)),
+                ItemsSource = new ObservableCollection<ViewModelMock> { new ViewModelMock(recorder) }
+            };
+            var old = tabs.Children[0];
+            tabs.Behaviors.Add(new MultiPageBehavior<Page>());
+
+            var viewModel = new ViewModelMock(recorder);
+            tabs.ItemsSource = new ObservableCollection<ViewModelMock> { viewModel };
+
+            var current = Assert.Single(tabs.Children);
+            Assert.NotSame(old, current);
+            Assert.Equal(new[] { nameof(IPageInitializeAware.OnInitialize), nameof(IPageLoadedAware.OnLoaded) },
+                recorder.Where(e => ReferenceEquals(e.Sender, current)).Select(e => e.CallerMemberName));
+            Assert.Equal(new[] { nameof(IPageInitializeAware.OnInitialize), nameof(IPageLoadedAware.OnLoaded) },
+                recorder.Where(e => ReferenceEquals(e.Sender, viewModel)).Select(e => e.CallerMemberName));
+            Assert.Equal(new[] { nameof(IPageUnloadedAware.OnUnloaded), nameof(IPageClosedAware.OnClosed) },
+                recorder.Where(e => ReferenceEquals(e.Sender, old)).Select(e => e.CallerMemberName));
+        }
+
+        [Fact]
+        public void ClearingItemsSourceClosesTheRemovedTabViewModel()
+        {
+            var recorder = new EventRecorder();
+            var item = new ViewModelMock(recorder);
+            var items = new ObservableCollection<ViewModelMock> { item };
+            var tabs = new TabbedPage
+            {
+                ItemTemplate = new DataTemplate(() => new ContentPageMock(recorder)),
+                ItemsSource = items
+            };
+            var page = tabs.Children[0];
+            Assert.Same(item, page.BindingContext);
+            tabs.Behaviors.Add(new MultiPageBehavior<Page>());
+
+            items.Clear();
+
+            Assert.Null(page.BindingContext);
+            Assert.Equal(new object[] { item, page }, recorder.Where(e => e.CallerMemberName == nameof(IPageClosedAware.OnClosed))
+                .Select(e => e.Sender));
+        }
+
+        [Fact]
+        public void ClearingItemsSourceDoesNotCloseTheContainerViewModel()
+        {
+            var recorder = new EventRecorder();
+            var shared = new ViewModelMock(recorder);
+            var items = new ObservableCollection<ViewModelMock> { shared };
+            var tabs = new TabbedPage
+            {
+                BindingContext = shared,
+                ItemTemplate = new DataTemplate(() => new ContentPageMock(recorder)),
+                ItemsSource = items
+            };
+            var page = tabs.Children[0];
+            Assert.Same(shared, page.BindingContext);
+            tabs.Behaviors.Add(new MultiPageBehavior<Page>());
+
+            items.Clear();
+
+            Assert.Same(shared, tabs.BindingContext);
+            Assert.DoesNotContain(recorder, e => ReferenceEquals(e.Sender, shared)
+                && e.CallerMemberName == nameof(IPageClosedAware.OnClosed));
+        }
+
+        [Fact]
+        public void AddingAnItemsSourceTabKeepsParameterizedInitialization()
+        {
+            var viewModel = A.Fake<IPageInitializeAware<object>>();
+            var items = new ObservableCollection<IPageInitializeAware<object>>();
+            var tabs = new TabbedPage
+            {
+                ItemTemplate = new DataTemplate(() => new ContentPage()),
+                ItemsSource = items
+            };
+            tabs.Behaviors.Add(new MultiPageBehavior<Page>());
+
+            items.Add(viewModel);
+
+            A.CallTo(() => viewModel.OnInitialize(null)).MustHaveHappenedOnceExactly();
         }
 
         [Fact]
