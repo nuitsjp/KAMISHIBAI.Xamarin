@@ -30,21 +30,38 @@ namespace Kamishibai.Xamarin.Forms
 
         public static void SetMainPage(Page page)
         {
-            SetMainPage<object>(page);
+            SetMainPageCore(page, static target => target.OnInitialize());
         }
-        
+
         public static void SetMainPage<T>(Page page, T parameter = default(T))
         {
-			BehaviorInjector.Inject(page);
+            SetMainPageCore(page, target => target.OnInitialize(parameter));
+        }
 
-            page.OnInitialize(parameter);
-            Current.MainPage = page;
-            page.OnLoaded();
+        private static void SetMainPageCore(Page page, Action<Page> initialize)
+        {
+            BehaviorInjector.Inject(page);
+            initialize(page);
+            var application = Current;
+            var previousPage = application.MainPage;
+            application.MainPage = page;
+            try
+            {
+                page.OnLoaded();
+            }
+            finally
+            {
+                if (previousPage is not null && !ReferenceEquals(previousPage, page))
+                {
+                    previousPage.OnClosed();
+                }
+            }
         }
 
         private static void OnModalPopped(object sender, ModalPoppedEventArgs e)
         {
-            var currentPage = Current.MainPage.Navigation.ModalStack.Last();
+            var mainPage = Current.MainPage;
+            var currentPage = mainPage.Navigation.ModalStack.LastOrDefault() ?? mainPage;
             currentPage.OnLoaded();
             e.Modal.OnClosed();
         }

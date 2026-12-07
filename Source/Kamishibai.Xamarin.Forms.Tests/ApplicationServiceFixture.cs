@@ -1,10 +1,13 @@
-﻿using Kamishibai.Xamarin.Forms.Tests.Mocks;
+﻿using System.Linq;
+using System.Threading.Tasks;
+using Kamishibai.Xamarin.Forms.Tests.Mocks;
 using Moq;
 using Xamarin.Forms;
 using Xunit;
 
 namespace Kamishibai.Xamarin.Forms.Tests
 {
+    [Collection(nameof(ApplicationService))]
     public class ApplicationServiceFixture
     {
         internal static Mock<ApplicationService.IApplication> ApplicationMock = new Mock<ApplicationService.IApplication>();
@@ -27,11 +30,14 @@ namespace Kamishibai.Xamarin.Forms.Tests
 
             ApplicationService.BehaviorInjector = behaviorInjector.Object;
 
+            var viewModel = new ViewModelMock(eventRecorder);
+            contentPageMock.BindingContext = viewModel;
+
             ApplicationService.SetMainPage(contentPageMock);
 
             ApplicationMock.VerifySet(m => m.MainPage = contentPageMock);
 
-            Assert.Equal(3, eventRecorder.Count);
+            Assert.Equal(5, eventRecorder.Count);
 
             // BehaviorInjector
             Assert.NotNull(eventRecorder[0]);
@@ -41,11 +47,32 @@ namespace Kamishibai.Xamarin.Forms.Tests
             Assert.NotNull(eventRecorder[1]);
             Assert.Equal(contentPageMock, eventRecorder[1].Sender);
             Assert.Equal("OnInitialize", eventRecorder[1].CallerMemberName);
+            Assert.Same(viewModel, eventRecorder[2].Sender);
+            Assert.Equal(nameof(IPageInitializeAware.OnInitialize), eventRecorder[2].CallerMemberName);
 
             // OnLoaded
-            Assert.NotNull(eventRecorder[2]);
-            Assert.Equal(contentPageMock, eventRecorder[2].Sender);
-            Assert.Equal("OnLoaded", eventRecorder[2].CallerMemberName);
+            Assert.Same(contentPageMock, eventRecorder[3].Sender);
+            Assert.Equal(nameof(IPageLoadedAware.OnLoaded), eventRecorder[3].CallerMemberName);
+            Assert.Same(viewModel, eventRecorder[4].Sender);
+            Assert.Equal(nameof(IPageLoadedAware.OnLoaded), eventRecorder[4].CallerMemberName);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void SetMainPage_LoadsAnEmptyMultiPage(bool useTabbedPage)
+        {
+            var eventRecorder = new EventRecorder();
+            Page mainPage = useTabbedPage
+                ? new TabbedPageMock(eventRecorder)
+                : new CarouselPageMock(eventRecorder);
+
+            ApplicationService.SetMainPage(mainPage);
+
+            ApplicationMock.VerifySet(m => m.MainPage = mainPage);
+            var entry = Assert.Single(eventRecorder);
+            Assert.Same(mainPage, entry.Sender);
+            Assert.Equal(nameof(IPageLoadedAware.OnLoaded), entry.CallerMemberName);
         }
 
         [Fact]
@@ -85,6 +112,46 @@ namespace Kamishibai.Xamarin.Forms.Tests
         }
 
         [Fact]
+        public async Task SetMainPage_ClosesPreviousNavigationStackAfterLoadingNewPage()
+        {
+            var eventRecorder = new EventRecorder();
+            var oldRootViewModel = new ViewModelMock(eventRecorder);
+            var oldTopViewModel = new ViewModelMock(eventRecorder);
+            var oldRootPage = new ContentPageMock(eventRecorder) { BindingContext = oldRootViewModel };
+            var oldTopPage = new ContentPageMock(eventRecorder) { BindingContext = oldTopViewModel };
+            var oldMainPage = new NavigationPageMock(oldRootPage, eventRecorder);
+            await oldMainPage.Navigation.PushAsync(oldTopPage);
+            ApplicationMock.SetupProperty(m => m.MainPage, oldMainPage);
+            var newMainPage = new ContentPageMock(eventRecorder);
+
+            ApplicationService.SetMainPage(newMainPage);
+
+            Assert.Same(newMainPage, ApplicationMock.Object.MainPage);
+            var notifications = eventRecorder
+                .Where(entry => entry.CallerMemberName != nameof(IPageInitializeAware.OnInitialize))
+                .ToArray();
+            Assert.Equal(new object[]
+            {
+                newMainPage, oldTopViewModel, oldTopPage, oldRootViewModel, oldRootPage, oldMainPage
+            }, notifications.Select(entry => entry.Sender));
+            Assert.Equal(nameof(IPageLoadedAware.OnLoaded), notifications[0].CallerMemberName);
+            Assert.All(notifications.Skip(1), entry =>
+                Assert.Equal(nameof(IPageClosedAware.OnClosed), entry.CallerMemberName));
+        }
+
+        [Fact]
+        public void SetMainPage_DoesNotCloseTheCurrentPageWhenItIsSetAgain()
+        {
+            var eventRecorder = new EventRecorder();
+            var mainPage = new ContentPageMock(eventRecorder);
+            ApplicationMock.SetupProperty(m => m.MainPage, mainPage);
+
+            ApplicationService.SetMainPage(mainPage);
+
+            Assert.DoesNotContain(eventRecorder, entry => entry.CallerMemberName == nameof(IPageClosedAware.OnClosed));
+        }
+
+        [Fact]
         public void PopModal()
         {
             var eventRecorder = new EventRecorder();
@@ -111,6 +178,31 @@ namespace Kamishibai.Xamarin.Forms.Tests
             Assert.NotNull(eventRecorder[1]);
             Assert.Equal(contentPageMock3, eventRecorder[1].Sender);
             Assert.Equal("OnClosed", eventRecorder[1].CallerMemberName);
+        }
+
+        [Fact]
+        public void PopLastModal_LoadsRootPageAndClosesModal()
+        {
+            var eventRecorder = new EventRecorder();
+            var rootPage = new ContentPageMock(eventRecorder);
+            var mainPage = new NavigationPage(rootPage);
+            var modal = new ContentPageMock(eventRecorder);
+            ApplicationMock.SetupGet(m => m.MainPage).Returns(mainPage);
+            Assert.Empty(mainPage.Navigation.ModalStack);
+
+            ApplicationMock.Raise(m => m.ModalPopped += null, new ModalPoppedEventArgs(modal));
+
+            Assert.Collection(eventRecorder,
+                entry =>
+                {
+                    Assert.Same(rootPage, entry.Sender);
+                    Assert.Equal(nameof(IPageLoadedAware.OnLoaded), entry.CallerMemberName);
+                },
+                entry =>
+                {
+                    Assert.Same(modal, entry.Sender);
+                    Assert.Equal(nameof(IPageClosedAware.OnClosed), entry.CallerMemberName);
+                });
         }
 
         [Fact]

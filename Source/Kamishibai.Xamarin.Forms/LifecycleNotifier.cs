@@ -17,8 +17,13 @@ namespace Kamishibai.Xamarin.Forms
             _action = action;
         }
 
-        public void Notify(Page page, TParam param = default(TParam))
+        public void Notify(Page? page, TParam param = default(TParam))
         {
+            if (page is null)
+            {
+                return;
+            }
+
             if (IsTopDown)
             {
                 NotifyToPage(page, param);

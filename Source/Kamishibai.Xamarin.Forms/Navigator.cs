@@ -28,7 +28,8 @@ namespace Kamishibai.Xamarin.Forms
 
 		public void InsertPageBefore(Page page, Page before)
         {
-            InsertPageBefore<object>(page, before);
+            page.OnInitialize();
+            Navigation.InsertPageBefore(page, before);
         }
 
         public void InsertPageBefore<TParam>(Page page, Page before, TParam parameter = default(TParam))
