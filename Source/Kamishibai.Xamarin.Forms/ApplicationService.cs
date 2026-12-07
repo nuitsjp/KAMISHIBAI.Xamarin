@@ -30,14 +30,18 @@ namespace Kamishibai.Xamarin.Forms
 
         public static void SetMainPage(Page page)
         {
-            SetMainPage<object>(page);
+            SetMainPageCore(page, static target => target.OnInitialize());
         }
-        
+
         public static void SetMainPage<T>(Page page, T parameter = default(T))
         {
-			BehaviorInjector.Inject(page);
+            SetMainPageCore(page, target => target.OnInitialize(parameter));
+        }
 
-            page.OnInitialize(parameter);
+        private static void SetMainPageCore(Page page, Action<Page> initialize)
+        {
+            BehaviorInjector.Inject(page);
+            initialize(page);
             Current.MainPage = page;
             page.OnLoaded();
         }

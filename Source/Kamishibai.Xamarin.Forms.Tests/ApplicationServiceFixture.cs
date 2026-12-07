@@ -27,11 +27,14 @@ namespace Kamishibai.Xamarin.Forms.Tests
 
             ApplicationService.BehaviorInjector = behaviorInjector.Object;
 
+            var viewModel = new ViewModelMock(eventRecorder);
+            contentPageMock.BindingContext = viewModel;
+
             ApplicationService.SetMainPage(contentPageMock);
 
             ApplicationMock.VerifySet(m => m.MainPage = contentPageMock);
 
-            Assert.Equal(3, eventRecorder.Count);
+            Assert.Equal(5, eventRecorder.Count);
 
             // BehaviorInjector
             Assert.NotNull(eventRecorder[0]);
@@ -41,11 +44,14 @@ namespace Kamishibai.Xamarin.Forms.Tests
             Assert.NotNull(eventRecorder[1]);
             Assert.Equal(contentPageMock, eventRecorder[1].Sender);
             Assert.Equal("OnInitialize", eventRecorder[1].CallerMemberName);
+            Assert.Same(viewModel, eventRecorder[2].Sender);
+            Assert.Equal(nameof(IPageInitializeAware.OnInitialize), eventRecorder[2].CallerMemberName);
 
             // OnLoaded
-            Assert.NotNull(eventRecorder[2]);
-            Assert.Equal(contentPageMock, eventRecorder[2].Sender);
-            Assert.Equal("OnLoaded", eventRecorder[2].CallerMemberName);
+            Assert.Same(contentPageMock, eventRecorder[3].Sender);
+            Assert.Equal(nameof(IPageLoadedAware.OnLoaded), eventRecorder[3].CallerMemberName);
+            Assert.Same(viewModel, eventRecorder[4].Sender);
+            Assert.Equal(nameof(IPageLoadedAware.OnLoaded), eventRecorder[4].CallerMemberName);
         }
 
         [Theory]

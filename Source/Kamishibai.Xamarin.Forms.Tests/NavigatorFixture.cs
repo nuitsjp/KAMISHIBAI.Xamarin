@@ -44,18 +44,20 @@ namespace Kamishibai.Xamarin.Forms.Tests
 			var contentPage1 = new ContentPageMock(eventRecoder);
 			var navigationPage = new NavigationPage(contentPage1);
 			var navigator = new Navigator(contentPage1);
-			var contentPage2 = new ContentPageMock(eventRecoder);
+			var viewModel = new ViewModelMock(eventRecoder);
+			var contentPage2 = new ContentPageMock(eventRecoder) { BindingContext = viewModel };
 			navigator.InsertPageBefore(contentPage2, contentPage1);
 			
 			Assert.Equal(2, navigationPage.Navigation.NavigationStack.Count);
 			Assert.Equal(contentPage2, navigationPage.Navigation.NavigationStack[0]);
 			Assert.Equal(contentPage1, navigationPage.Navigation.NavigationStack[1]);
 			
-			Assert.Equal(1, eventRecoder.Count);
-			
-			Assert.Equal(contentPage2, eventRecoder[0].Sender);
-			Assert.Equal("OnInitialize", eventRecoder[0].CallerMemberName);
-			Assert.Null(eventRecoder[0].Parameter);
+			Assert.Equal(2, eventRecoder.Count);
+
+			Assert.Same(contentPage2, eventRecoder[0].Sender);
+			Assert.Equal(nameof(IPageInitializeAware.OnInitialize), eventRecoder[0].CallerMemberName);
+			Assert.Same(viewModel, eventRecoder[1].Sender);
+			Assert.Equal(nameof(IPageInitializeAware.OnInitialize), eventRecoder[1].CallerMemberName);
 		}
 
 		[Fact]
