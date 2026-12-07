@@ -48,6 +48,24 @@ namespace Kamishibai.Xamarin.Forms.Tests
             Assert.Equal("OnLoaded", eventRecorder[2].CallerMemberName);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void SetMainPage_LoadsAnEmptyMultiPage(bool useTabbedPage)
+        {
+            var eventRecorder = new EventRecorder();
+            Page mainPage = useTabbedPage
+                ? new TabbedPageMock(eventRecorder)
+                : new CarouselPageMock(eventRecorder);
+
+            ApplicationService.SetMainPage(mainPage);
+
+            ApplicationMock.VerifySet(m => m.MainPage = mainPage);
+            var entry = Assert.Single(eventRecorder);
+            Assert.Same(mainPage, entry.Sender);
+            Assert.Equal(nameof(IPageLoadedAware.OnLoaded), entry.CallerMemberName);
+        }
+
         [Fact]
         public void SetMainPage_WithParameter()
         {
