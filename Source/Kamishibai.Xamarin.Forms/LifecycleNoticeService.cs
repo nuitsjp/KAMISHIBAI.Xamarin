@@ -29,6 +29,12 @@ namespace Kamishibai.Xamarin.Forms
             page.Notify<IPageClosedAware, object>((target, param) => target.OnClosed());
         }
 
+        internal static void OnClosed(this Page page, IPageClosedAware? viewModel)
+        {
+            var notifier = new LifecycleNotifier<IPageClosedAware, object?>((target, _) => target.OnClosed());
+            notifier.NotifyBottomUp(page, null, viewModel, useProvidedViewModel: true);
+        }
+
         public static void OnResume(Application application)
         {
             var notifier =

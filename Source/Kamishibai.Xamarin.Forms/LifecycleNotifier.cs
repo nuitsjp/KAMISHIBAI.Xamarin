@@ -27,17 +27,21 @@ namespace Kamishibai.Xamarin.Forms
             if (IsTopDown)
             {
                 NotifyToPage(page, param);
-                NotifyToViewModel(page, param);
+                NotifyToViewModel(GetViewModel(page), param);
                 
                 Visit(page, param);
             }
             else
             {
-                Visit(page, param);
-                
-                NotifyToViewModel(page, param);
-                NotifyToPage(page, param);
+                NotifyBottomUp(page, param);
             }
+        }
+
+        internal void NotifyBottomUp(Page page, TParam param, TTarget? viewModel = null, bool useProvidedViewModel = false)
+        {
+            Visit(page, param);
+            NotifyToViewModel(useProvidedViewModel ? viewModel : GetViewModel(page), param);
+            NotifyToPage(page, param);
         }
 
         private void NotifyToPage(Page page, TParam param)
@@ -49,16 +53,17 @@ namespace Kamishibai.Xamarin.Forms
             }
         }
 
-        private void NotifyToViewModel(Page page, TParam param)
+        private static TTarget? GetViewModel(Page page)
         {
-            var parent = page.GetParentPage();
-            if (parent?.BindingContext != page.BindingContext)
+            var bindingContext = page.BindingContext;
+            return page.GetParentPage()?.BindingContext != bindingContext ? bindingContext as TTarget : null;
+        }
+
+        private void NotifyToViewModel(TTarget? viewModel, TParam param)
+        {
+            if (viewModel != null)
             {
-                var viewModelAsT = page.BindingContext as TTarget;
-                if (viewModelAsT != null)
-                {
-                    _action(viewModelAsT, param);
-                }
+                _action(viewModel, param);
             }
         }
 

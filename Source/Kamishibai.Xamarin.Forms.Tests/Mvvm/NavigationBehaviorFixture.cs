@@ -25,6 +25,43 @@ namespace Kamishibai.Xamarin.Forms.Tests.Mvvm
 			Assert.Equal(contentPage2, contentPage1.Navigation.ModalStack.Single());
 		}
 
+		[Fact]
+		public async Task ReattachingNavigatesInTheNewPageStack()
+		{
+			var firstPage = new ContentPage();
+			var secondPage = new ContentPage();
+			var firstNavigationPage = new NavigationPage(firstPage);
+			var secondNavigationPage = new NavigationPage(secondPage);
+			var behavior = new NavigationBehaviorMock<ContentPage>();
+			var firstDestination = new ContentPage();
+			var secondDestination = new ContentPage();
+
+			firstPage.Behaviors.Add(behavior);
+			await behavior.Navigator.PushAsync(firstDestination, animated: false);
+
+			firstPage.Behaviors.Remove(behavior);
+			secondPage.Behaviors.Add(behavior);
+			await behavior.Navigator.PushAsync(secondDestination, animated: false);
+
+			Assert.Equal(new Page[] { firstPage, firstDestination }, firstNavigationPage.Navigation.NavigationStack);
+			Assert.Equal(new Page[] { secondPage, secondDestination }, secondNavigationPage.Navigation.NavigationStack);
+		}
+
+		[Fact]
+		public void ReattachingPreservesAnExplicitNavigator()
+		{
+			var firstPage = new ContentPage();
+			var secondPage = new ContentPage();
+			var navigator = new Navigator(firstPage);
+			var behavior = new NavigationBehaviorMock<ContentPage> { Navigator = navigator };
+
+			firstPage.Behaviors.Add(behavior);
+			firstPage.Behaviors.Remove(behavior);
+			secondPage.Behaviors.Add(behavior);
+
+			Assert.Same(navigator, behavior.Navigator);
+		}
+
 	    [Fact]
 	    public void Navigate()
 	    {

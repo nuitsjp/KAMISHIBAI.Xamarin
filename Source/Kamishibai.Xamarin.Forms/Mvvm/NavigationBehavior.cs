@@ -12,7 +12,8 @@ namespace Kamishibai.Xamarin.Forms.Mvvm
                 typeof(NavigationBehavior<TPage>),
                 propertyChanged: NavigationRequestPropertyChanged);
 
-	    private INavigator _navigator;
+	    private INavigator? _navigatorOverride;
+	    private INavigator? _defaultNavigator;
 
 	    public INavigationRequest Request
         {
@@ -22,11 +23,17 @@ namespace Kamishibai.Xamarin.Forms.Mvvm
 
 	    public INavigator Navigator
 	    {
-		    get => _navigator ?? (_navigator = new Navigator(AssociatedObject));
-		    set => _navigator = value;
+		    get => _navigatorOverride ?? (_defaultNavigator ??= new Navigator(AssociatedObject));
+		    set => _navigatorOverride = value;
 	    }
 
 	    public Page CurrentPage => AssociatedObject;
+
+        protected override void OnAttachedTo(Page bindableObject)
+        {
+            _defaultNavigator = null;
+            base.OnAttachedTo(bindableObject);
+        }
 
         private static void NavigationRequestPropertyChanged(BindableObject bindable, object oldValue, object newValue)
         {
